@@ -5,78 +5,98 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
+<title>Bokstavsutmaningen</title>
+
 <style>
+* {
+  box-sizing: border-box;
+}
+
 body {
-  background: #12392e;
+  background: linear-gradient(135deg,#12392e,#20533e);
   color: white;
   font-family: Arial, sans-serif;
   text-align: center;
   padding: 20px;
+  margin: 0;
 }
 
 h1 {
   color: #ffdf9a;
+  font-size: 30px;
 }
 
 .instructions {
   font-size: 18px;
-  margin-bottom: 20px;
-}
-
-.grid {
-  max-width: 520px;
-  margin: 20px auto;
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 10px;
-}
-
-.cell {
-  background: #fff3d8;
-  color: #183d30;
-  border: 3px solid #c69b52;
-  border-radius: 10px;
-  min-height: 85px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: .2s;
-}
-
-.letter {
-  font-size: 30px;
-  font-weight: bold;
-}
-
-.status {
-  font-size: 13px;
-  font-weight: bold;
-  min-height: 17px;
-  margin-top: 5px;
-  color: #168044;
-}
-
-.cell.correct {
-  background: #c9efc8;
-  border-color: #3c9b52;
-  cursor: default;
-}
-
-.cell.wrong {
-  background: #ffd1d1;
-  border-color: #c33;
-}
-
-.cell:hover:not(.correct) {
-  transform: translateY(-3px);
+  line-height: 1.5;
+  margin-bottom: 25px;
 }
 
 #progress {
   font-size: 18px;
-  margin: 20px;
   color: #ffdf9a;
+  margin: 20px;
+  font-weight: bold;
+}
+
+.words {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+  max-width: 700px;
+  margin: 25px auto;
+}
+
+.word {
+  display: flex;
+  gap: 5px;
+}
+
+.letter-box {
+  width: 43px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.letter-box input {
+  width: 39px;
+  height: 48px;
+  text-align: center;
+  font-size: 25px;
+  font-weight: bold;
+  text-transform: uppercase;
+  border: 3px solid #c69b52;
+  border-radius: 8px;
+  background: #fff3d8;
+  color: #183d30;
+  outline: none;
+}
+
+.letter-box input:focus {
+  border-color: #ffe28a;
+  box-shadow: 0 0 8px #ffe28a;
+}
+
+.letter-box input:disabled {
+  opacity: 1;
+  background: #c9efc8;
+  border-color: #3c9b52;
+  color: #183d30;
+}
+
+.status {
+  font-size: 12px;
+  font-weight: bold;
+  color: #8cff9c;
+  height: 22px;
+  margin-top: 5px;
+  white-space: nowrap;
+}
+
+.status.wrong {
+  color: #ffaaaa;
 }
 
 #message {
@@ -86,21 +106,35 @@ h1 {
   border: 4px solid #d5aa5e;
   border-radius: 15px;
   padding: 25px 15px;
-  max-width: 500px;
-  margin: 25px auto;
+  max-width: 520px;
+  margin: 30px auto;
   font-size: 24px;
   font-weight: bold;
   line-height: 1.5;
+  animation: pulse 1s infinite alternate;
 }
 
-#answer {
-  font-size: 21px;
-  letter-spacing: 3px;
-  min-height: 35px;
-  margin: 20px;
-  color: #ffdf9a;
+@keyframes pulse {
+  to {
+    transform: scale(1.03);
+  }
 }
 
+@media (max-width: 420px) {
+  .words {
+    gap: 13px;
+  }
+
+  .letter-box {
+    width: 36px;
+  }
+
+  .letter-box input {
+    width: 34px;
+    height: 43px;
+    font-size: 22px;
+  }
+}
 </style>
 </head>
 
@@ -109,15 +143,16 @@ h1 {
 <h1>🎄 BOKSTAVSUTMANING 🎄</h1>
 
 <div class="instructions">
-  Klicka på bokstäverna i rätt ordning
-  för att hitta det hemliga meddelandet!
+  Fyll i bokstäverna i rätt ordning!
+  <br>
+  Börja med den första rutan.
 </div>
 
-<div id="progress">0 av 24 bokstäver rätt</div>
+<div id="progress">
+  0 av 24 bokstäver klara
+</div>
 
-<div id="answer"></div>
-
-<div class="grid" id="grid"></div>
+<div class="words" id="words"></div>
 
 <div id="message">
   🎉 DU HAR KLARAT ALLA UTMANINGAR! 🎉
@@ -127,99 +162,109 @@ h1 {
 
 <script>
 
+// Det hemliga meddelandet
 const secret = "GODJULLEOTITTANÄRAGRANEN";
 
-let next = 0;
+// Antal bokstäver i varje ord
+const wordLengths = [3, 3, 3, 5, 4, 6];
 
-// Bokstäverna blandas varje gång spelet startas
-let letters = secret.split("");
+let current = 0;
+let boxes = [];
 
-function shuffle(array) {
-  for (let i = array.length - 1; i > 0; i--) {
-    let j = Math.floor(Math.random() * (i + 1));
-    [array[i], array[j]] = [array[j], array[i]];
-  }
-  return array;
-}
+const wordsContainer = document.getElementById("words");
 
-shuffle(letters);
+// Skapa alla 24 tomma rutor
+wordLengths.forEach(length => {
 
-const grid = document.getElementById("grid");
+  const word = document.createElement("div");
+  word.className = "word";
 
-letters.forEach((letter, index) => {
+  for(let i = 0; i < length; i++) {
 
-  const cell = document.createElement("div");
-  cell.className = "cell";
+    const wrapper = document.createElement("div");
+    wrapper.className = "letter-box";
 
-  const character = document.createElement("div");
-  character.className = "letter";
-  character.textContent = letter;
+    const input = document.createElement("input");
 
-  const status = document.createElement("div");
-  status.className = "status";
+    input.type = "text";
+    input.maxLength = 1;
+    input.autocomplete = "off";
+    input.spellcheck = false;
 
-  cell.appendChild(character);
-  cell.appendChild(status);
+    // Bara första rutan är aktiv från början
+    input.disabled = current !== 0;
 
-  cell.onclick = function() {
+    const status = document.createElement("div");
+    status.className = "status";
 
-    if (cell.classList.contains("correct")) return;
+    wrapper.appendChild(input);
+    wrapper.appendChild(status);
 
-    if (letter === secret[next]) {
+    word.appendChild(wrapper);
 
-      cell.classList.add("correct");
-      status.textContent = "Rätt!";
+    boxes.push({
+      input: input,
+      status: status
+    });
 
-      next++;
+    // Kontrollera bokstaven när Leo skriver
+    input.addEventListener("input", function() {
 
-      document.getElementById("progress").textContent =
-        next + " av 24 bokstäver rätt";
+      if(input.disabled) return;
 
-      // Visa meningen med mellanslag
-      const words = [
-        secret.slice(0,3),
-        secret.slice(3,6),
-        secret.slice(6,9),
-        secret.slice(9,14),
-        secret.slice(14,18),
-        secret.slice(18,24)
-      ];
+      const value = input.value.toUpperCase().trim();
 
-      let result = "";
-      let count = 0;
+      input.value = value;
 
-      words.forEach((word, i) => {
-        if (next > count) {
-          result += word.slice(0, Math.min(word.length, next-count));
+      if(value === "") return;
+
+      if(value === secret[current]) {
+
+        // Rätt bokstav!
+        input.value = secret[current];
+        input.disabled = true;
+        status.textContent = "Rätt!";
+        status.classList.remove("wrong");
+
+        current++;
+
+        document.getElementById("progress").textContent =
+          current + " av 24 bokstäver klara";
+
+        // Alla bokstäver är rätt
+        if(current === secret.length) {
+
+          document.getElementById("message").style.display =
+            "block";
+
+        } else {
+
+          // Aktivera nästa ruta
+          boxes[current].input.disabled = false;
+          boxes[current].input.focus();
+
         }
-        if (next > count && i < words.length-1) {
-          result += " ";
-        }
-        count += word.length;
-      });
 
-      document.getElementById("answer").textContent = result.trim();
+      } else {
 
-      if (next === 24) {
-        document.getElementById("message").style.display = "block";
-        document.getElementById("answer").textContent =
-          "GOD JUL LEO TITTA NÄRA GRANEN";
+        // Fel bokstav
+        input.value = "";
+        status.textContent = "Försök igen!";
+        status.classList.add("wrong");
+
       }
 
-    } else {
+    });
 
-      cell.classList.add("wrong");
+  }
 
-      setTimeout(() => {
-        cell.classList.remove("wrong");
-      }, 500);
-
-    }
-  };
-
-  grid.appendChild(cell);
+  wordsContainer.appendChild(word);
 
 });
+
+// Aktivera första rutan
+boxes[0].input.disabled = false;
+boxes[0].input.focus();
 
 </script>
 
