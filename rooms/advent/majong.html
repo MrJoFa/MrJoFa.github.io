@@ -1,0 +1,222 @@
+
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jul-mahjong</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #173b2b, #315c3d);
+  text-align: center;
+  padding: 20px;
+  color: white;
+}
+
+h1 {
+  color: #ffe6a3;
+  font-size: 34px;
+}
+
+p {
+  font-size: 17px;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(4, 76px);
+  gap: 9px;
+  justify-content: center;
+  margin: 30px auto;
+}
+
+.tile {
+  width: 76px;
+  height: 85px;
+  background: #f7e9c5;
+  color: #333;
+  border: 3px solid #d6ad64;
+  border-radius: 9px;
+  font-size: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 5px #111;
+  user-select: none;
+}
+
+.tile.selected {
+  background: #ffe08a;
+  border-color: white;
+  transform: translateY(-4px);
+}
+
+.tile.blocked {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tile.removed {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+#message {
+  font-size: 24px;
+  font-weight: bold;
+  color: #ffe6a3;
+  margin: 25px auto;
+  line-height: 1.5;
+}
+
+button {
+  background: #b52e32;
+  color: white;
+  border: 2px solid #ffe6a3;
+  padding: 12px 25px;
+  font-size: 18px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+@media (max-width: 390px) {
+  .board {
+    grid-template-columns: repeat(4, 65px);
+    gap: 6px;
+  }
+
+  .tile {
+    width: 65px;
+    height: 75px;
+    font-size: 29px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎄 Jul-mahjong 🎄</h1>
+<p>Hitta två likadana julbrickor och ta bort dem!</p>
+<p>Du kan bara välja brickor som är fria på höger eller vänster sida.</p>
+
+<div class="board" id="board"></div>
+
+<div id="message"></div>
+
+<button onclick="startGame()">Blanda brickorna igen</button>
+
+<script>
+const symbols = [
+  "🎅", "🎄", "⛄", "🎁", "⭐",
+  "🔔", "🦌", "❄️"
+];
+
+let tiles = [];
+let selected = null;
+let gameOver = false;
+
+function startGame() {
+  gameOver = false;
+  selected = null;
+
+  // Två av varje symbol
+  tiles = [...symbols, ...symbols]
+    .sort(() => Math.random() - 0.5)
+    .map((symbol, index) => ({
+      id: index,
+      symbol: symbol,
+      removed: false
+    }));
+
+  document.getElementById("message").textContent = "";
+  drawBoard();
+}
+
+function isFree(index) {
+  const col = index % 4;
+  const row = Math.floor(index / 4);
+
+  const leftOccupied = col > 0 &&
+    !tiles[index - 1].removed;
+
+  const rightOccupied = col < 3 &&
+    !tiles[index + 1].removed;
+
+  return !leftOccupied || !rightOccupied;
+}
+
+function drawBoard() {
+  const board = document.getElementById("board");
+  board.innerHTML = "";
+
+  tiles.forEach((tile, index) => {
+    const element = document.createElement("div");
+    element.className = "tile";
+
+    if (tile.removed) {
+      element.classList.add("removed");
+    } else {
+      element.textContent = tile.symbol;
+
+      if (!isFree(index)) {
+        element.classList.add("blocked");
+      }
+
+      if (selected === index) {
+        element.classList.add("selected");
+      }
+
+      element.addEventListener("click", () => chooseTile(index));
+    }
+
+    board.appendChild(element);
+  });
+}
+
+function chooseTile(index) {
+  if (gameOver || tiles[index].removed || !isFree(index)) {
+    return;
+  }
+
+  if (selected === null) {
+    selected = index;
+    drawBoard();
+    return;
+  }
+
+  if (selected === index) {
+    selected = null;
+    drawBoard();
+    return;
+  }
+
+  if (tiles[selected].symbol === tiles[index].symbol) {
+    tiles[selected].removed = true;
+    tiles[index].removed = true;
+    selected = null;
+
+    if (tiles.every(tile => tile.removed)) {
+      gameOver = true;
+      drawBoard();
+      document.getElementById("message").innerHTML =
+        "🎉 BRA SPELAT LEO! 🎉<br>" +
+        "Du klarade jul-mahjong!<br>" +
+        "Dagens bokstav är <span style='color:#ffcf69;font-size:42px'>N</span>";
+      return;
+    }
+  } else {
+    selected = index;
+  }
+
+  drawBoard();
+}
+
+startGame();
+</script>
+
+</body>
+</html>
