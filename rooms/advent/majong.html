@@ -3,216 +3,309 @@
 <html lang="sv">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Jul-mahjong</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mahjong – Leo</title>
 <style>
+* { box-sizing: border-box; }
+
 body {
-  font-family: Arial, sans-serif;
-  background: linear-gradient(135deg, #173b2b, #315c3d);
-  text-align: center;
+  margin: 0;
   padding: 20px;
+  background: linear-gradient(135deg,#102d28,#174c3c);
   color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
 }
 
-h1 {
-  color: #ffe6a3;
-  font-size: 34px;
+h1 { color: #ffe4a3; }
+
+.letter {
+  display: inline-block;
+  background: #fff1c8;
+  color: #a51f29;
+  padding: 10px 24px;
+  border-radius: 12px;
+  font-size: 25px;
+  font-weight: bold;
+  margin: 8px;
 }
 
-p {
-  font-size: 17px;
+.info { margin: 12px; font-size: 17px; }
+
+button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 9px;
+}
+
+#restart {
+  background: #e7bd69;
+  color: #382719;
+  padding: 11px 20px;
+  font-weight: bold;
+  margin: 10px;
 }
 
 .board {
-  display: grid;
-  grid-template-columns: repeat(4, 76px);
-  gap: 9px;
-  justify-content: center;
-  margin: 30px auto;
+  position: relative;
+  width: min(96vw, 650px);
+  aspect-ratio: 1;
+  margin: 25px auto;
+  background: #0c3028;
+  border: 5px solid #b78a4c;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px #0008;
 }
 
 .tile {
-  width: 76px;
-  height: 85px;
-  background: #f7e9c5;
-  color: #333;
-  border: 3px solid #d6ad64;
-  border-radius: 9px;
-  font-size: 34px;
+  position: absolute;
+  width: 8.7%;
+  height: 8.7%;
+  background: linear-gradient(145deg,#fffef0,#e6d9b8);
+  color: #234a3b;
+  border: 2px solid #b6a47e;
+  border-bottom: 5px solid #a28a62;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-  box-shadow: 0 4px 5px #111;
+  font-size: clamp(13px,3vw,24px);
+  font-weight: bold;
+  box-shadow: 2px 3px 3px #0006;
+  transition: .15s;
   user-select: none;
 }
 
-.tile.selected {
-  background: #ffe08a;
-  border-color: white;
-  transform: translateY(-4px);
+.tile.top {
+  z-index: 5;
+  background: linear-gradient(145deg,#fff9df,#e9d39f);
+  border-color: #d6b66e;
+  border-bottom: 5px solid #a98542;
 }
 
-.tile.blocked {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.tile.removed {
-  visibility: hidden;
-  pointer-events: none;
-}
-
-#message {
-  font-size: 24px;
-  font-weight: bold;
-  color: #ffe6a3;
-  margin: 25px auto;
-  line-height: 1.5;
-}
-
-button {
-  background: #b52e32;
-  color: white;
-  border: 2px solid #ffe6a3;
-  padding: 12px 25px;
-  font-size: 18px;
-  border-radius: 10px;
+.tile.open {
   cursor: pointer;
 }
 
-@media (max-width: 390px) {
-  .board {
-    grid-template-columns: repeat(4, 65px);
-    gap: 6px;
-  }
+.tile.open:hover {
+  transform: translateY(-4px);
+  background: #fff;
+}
 
-  .tile {
-    width: 65px;
-    height: 75px;
-    font-size: 29px;
-  }
+.tile.selected {
+  background: #ffda79;
+  border: 3px solid #c33;
+  transform: translateY(-5px);
+}
+
+.tile.blocked {
+  filter: brightness(.68);
+  cursor: not-allowed;
+}
+
+.tile.gone {
+  display: none;
+}
+
+#message {
+  font-size: 23px;
+  font-weight: bold;
+  color: #ffe4a3;
+  min-height: 65px;
+  margin: 20px;
+}
+
+#message.win {
+  font-size: 30px;
+  color: #ffdf78;
+  animation: pulse 1s infinite alternate;
+}
+
+@keyframes pulse {
+  to { transform: scale(1.08); }
 }
 </style>
 </head>
-
 <body>
 
-<h1>🎄 Jul-mahjong 🎄</h1>
-<p>Hitta två likadana julbrickor och ta bort dem!</p>
-<p>Du kan bara välja brickor som är fria på höger eller vänster sida.</p>
+<h1>🎄 JUL-MAHJONG 🎄</h1>
+<div class="letter">DAGENS BOKSTAV: Ä</div>
+
+<div class="info">
+  Matcha två likadana brickor!
+  <br>
+  <span id="remaining">125 brickor kvar</span>
+</div>
+
+<button id="restart" onclick="startGame()">Börja om</button>
 
 <div class="board" id="board"></div>
 
-<div id="message"></div>
-
-<button onclick="startGame()">Blanda brickorna igen</button>
+<div id="message">Lycka till Leo! 🎅</div>
 
 <script>
 const symbols = [
-  "🎅", "🎄", "⛄", "🎁", "⭐",
-  "🔔", "🦌", "❄️"
+  "🎄","🎅","⭐","❄️","🎁",
+  "🦌","🔔","🕯️","🍬","⛄",
+  "🧦","🌟","🎀","🛷","🍪",
+  "🧤","🧸","🌲","🥁","🦊",
+  "🍎","🪽","🕊️","🧁","❤️",
+  "🎶","🌙","☃️","🧝","🪵",
+  "🏠","🧣","🥜","🍊","🛎️",
+  "🧩","🦉","✨","🎉","🌹",
+  "🍭","🪄","🧦","🕰️","🎨",
+  "🐻","🧊","🪅","🪶","🧡",
+  "🥨","🍫","🌠","🧵","🎺",
+  "🪇","🦢","🪺","🫎","🧁",
+  "🎼","🌈"
 ];
 
 let tiles = [];
 let selected = null;
-let gameOver = false;
+let removed = 0;
+
+function shuffle(arr) {
+  for(let i=arr.length-1;i>0;i--){
+    let j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
 
 function startGame() {
-  gameOver = false;
-  selected = null;
-
-  // Två av varje symbol
-  tiles = [...symbols, ...symbols]
-    .sort(() => Math.random() - 0.5)
-    .map((symbol, index) => ({
-      id: index,
-      symbol: symbol,
-      removed: false
-    }));
-
-  document.getElementById("message").textContent = "";
-  drawBoard();
-}
-
-function isFree(index) {
-  const col = index % 4;
-  const row = Math.floor(index / 4);
-
-  const leftOccupied = col > 0 &&
-    !tiles[index - 1].removed;
-
-  const rightOccupied = col < 3 &&
-    !tiles[index + 1].removed;
-
-  return !leftOccupied || !rightOccupied;
-}
-
-function drawBoard() {
   const board = document.getElementById("board");
   board.innerHTML = "";
+  tiles = [];
+  selected = null;
+  removed = 0;
 
-  tiles.forEach((tile, index) => {
-    const element = document.createElement("div");
-    element.className = "tile";
+  // 62 par + en ensam Ä-joker
+  let values = [];
+  symbols.forEach(s => {
+    values.push(s,s);
+  });
+  values.push("Ä");
 
-    if (tile.removed) {
-      element.classList.add("removed");
-    } else {
-      element.textContent = tile.symbol;
+  shuffle(values);
 
-      if (!isFree(index)) {
-        element.classList.add("blocked");
-      }
+  // Nedre lagret: 10 x 10
+  let index = 0;
 
-      if (selected === index) {
-        element.classList.add("selected");
-      }
-
-      element.addEventListener("click", () => chooseTile(index));
+  for(let r=0;r<10;r++){
+    for(let c=0;c<10;c++){
+      createTile(index++,r,c,0,values[index-1]);
     }
+  }
 
-    board.appendChild(element);
+  // Övre lagret: 5 x 5
+  for(let r=0;r<5;r++){
+    for(let c=0;c<5;c++){
+      createTile(index++,r+2,c+3,1,values[index-1]);
+    }
+  }
+
+  update();
+}
+
+function createTile(id,r,c,layer,value) {
+  const el = document.createElement("button");
+  el.className = "tile" + (layer ? " top" : "");
+  el.textContent = value;
+
+  // Övre lagret ligger ovanpå det undre
+  let offset = layer ? 1.1 : 0;
+  el.style.left = (c*9.0 + offset) + "%";
+  el.style.top = (r*9.0 + offset) + "%";
+
+  el.onclick = () => choose(id);
+
+  document.getElementById("board").appendChild(el);
+
+  tiles.push({
+    id,r,c,layer,value,el,alive:true
   });
 }
 
-function chooseTile(index) {
-  if (gameOver || tiles[index].removed || !isFree(index)) {
+function isOpen(t) {
+  if(!t.alive) return false;
+
+  // En bricka under en levande bricka är blockerad
+  let covered = tiles.some(other =>
+    other.alive &&
+    other.layer > t.layer &&
+    Math.abs(other.r-t.r)<1 &&
+    Math.abs(other.c-t.c)<1
+  );
+
+  if(covered) return false;
+
+  // Minst en fri sida krävs
+  let left = tiles.some(o =>
+    o.alive && o.layer===t.layer &&
+    o.r===t.r && o.c===t.c-1
+  );
+
+  let right = tiles.some(o =>
+    o.alive && o.layer===t.layer &&
+    o.r===t.r && o.c===t.c+1
+  );
+
+  return !left || !right;
+}
+
+function choose(id) {
+  let t = tiles.find(x=>x.id===id);
+
+  if(!t || !isOpen(t)) return;
+
+  if(selected===t) {
+    selected=null;
+    update();
     return;
   }
 
-  if (selected === null) {
-    selected = index;
-    drawBoard();
+  if(!selected) {
+    selected=t;
+    update();
     return;
   }
 
-  if (selected === index) {
-    selected = null;
-    drawBoard();
-    return;
-  }
+  // Ä-jokern kan matchas med vilken bricka som helst
+  if(selected.value===t.value ||
+     selected.value==="Ä" || t.value==="Ä") {
 
-  if (tiles[selected].symbol === tiles[index].symbol) {
-    tiles[selected].removed = true;
-    tiles[index].removed = true;
-    selected = null;
+    selected.alive=false;
+    t.alive=false;
 
-    if (tiles.every(tile => tile.removed)) {
-      gameOver = true;
-      drawBoard();
-      document.getElementById("message").innerHTML =
-        "🎉 BRA SPELAT LEO! 🎉<br>" +
-        "Du klarade jul-mahjong!<br>" +
-        "Dagens bokstav är <span style='color:#ffcf69;font-size:42px'>N</span>";
-      return;
+    selected.el.classList.add("gone");
+    t.el.classList.add("gone");
+
+    selected=null;
+    removed+=2;
+
+    if(tiles.every(x=>!x.alive)){
+      document.getElementById("message").textContent =
+        "🎉 Bra jobbat Leo! 🎉";
+      document.getElementById("message").className="win";
     }
   } else {
-    selected = index;
+    selected=t;
   }
 
-  drawBoard();
+  update();
+}
+
+function update() {
+  tiles.forEach(t=>{
+    if(!t.alive) return;
+
+    t.el.classList.toggle("open",isOpen(t));
+    t.el.classList.toggle("blocked",!isOpen(t));
+    t.el.classList.toggle("selected",selected===t);
+  });
+
+  document.getElementById("remaining").textContent =
+    (125-removed)+" brickor kvar";
 }
 
 startGame();
