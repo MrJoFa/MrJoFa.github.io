@@ -1,0 +1,227 @@
+
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+body {
+  background: #12392e;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 20px;
+}
+
+h1 {
+  color: #ffdf9a;
+}
+
+.instructions {
+  font-size: 18px;
+  margin-bottom: 20px;
+}
+
+.grid {
+  max-width: 520px;
+  margin: 20px auto;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+}
+
+.cell {
+  background: #fff3d8;
+  color: #183d30;
+  border: 3px solid #c69b52;
+  border-radius: 10px;
+  min-height: 85px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.letter {
+  font-size: 30px;
+  font-weight: bold;
+}
+
+.status {
+  font-size: 13px;
+  font-weight: bold;
+  min-height: 17px;
+  margin-top: 5px;
+  color: #168044;
+}
+
+.cell.correct {
+  background: #c9efc8;
+  border-color: #3c9b52;
+  cursor: default;
+}
+
+.cell.wrong {
+  background: #ffd1d1;
+  border-color: #c33;
+}
+
+.cell:hover:not(.correct) {
+  transform: translateY(-3px);
+}
+
+#progress {
+  font-size: 18px;
+  margin: 20px;
+  color: #ffdf9a;
+}
+
+#message {
+  display: none;
+  background: #fff1c8;
+  color: #174332;
+  border: 4px solid #d5aa5e;
+  border-radius: 15px;
+  padding: 25px 15px;
+  max-width: 500px;
+  margin: 25px auto;
+  font-size: 24px;
+  font-weight: bold;
+  line-height: 1.5;
+}
+
+#answer {
+  font-size: 21px;
+  letter-spacing: 3px;
+  min-height: 35px;
+  margin: 20px;
+  color: #ffdf9a;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>🎄 BOKSTAVSUTMANING 🎄</h1>
+
+<div class="instructions">
+  Klicka på bokstäverna i rätt ordning
+  för att hitta det hemliga meddelandet!
+</div>
+
+<div id="progress">0 av 24 bokstäver rätt</div>
+
+<div id="answer"></div>
+
+<div class="grid" id="grid"></div>
+
+<div id="message">
+  🎉 DU HAR KLARAT ALLA UTMANINGAR! 🎉
+  <br><br>
+  Se om du kan hitta sista belöningen! 🎁
+</div>
+
+<script>
+
+const secret = "GODJULLEOTITTANÄRAGRANEN";
+
+let next = 0;
+
+// Bokstäverna blandas varje gång spelet startas
+let letters = secret.split("");
+
+function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    let j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+}
+
+shuffle(letters);
+
+const grid = document.getElementById("grid");
+
+letters.forEach((letter, index) => {
+
+  const cell = document.createElement("div");
+  cell.className = "cell";
+
+  const character = document.createElement("div");
+  character.className = "letter";
+  character.textContent = letter;
+
+  const status = document.createElement("div");
+  status.className = "status";
+
+  cell.appendChild(character);
+  cell.appendChild(status);
+
+  cell.onclick = function() {
+
+    if (cell.classList.contains("correct")) return;
+
+    if (letter === secret[next]) {
+
+      cell.classList.add("correct");
+      status.textContent = "Rätt!";
+
+      next++;
+
+      document.getElementById("progress").textContent =
+        next + " av 24 bokstäver rätt";
+
+      // Visa meningen med mellanslag
+      const words = [
+        secret.slice(0,3),
+        secret.slice(3,6),
+        secret.slice(6,9),
+        secret.slice(9,14),
+        secret.slice(14,18),
+        secret.slice(18,24)
+      ];
+
+      let result = "";
+      let count = 0;
+
+      words.forEach((word, i) => {
+        if (next > count) {
+          result += word.slice(0, Math.min(word.length, next-count));
+        }
+        if (next > count && i < words.length-1) {
+          result += " ";
+        }
+        count += word.length;
+      });
+
+      document.getElementById("answer").textContent = result.trim();
+
+      if (next === 24) {
+        document.getElementById("message").style.display = "block";
+        document.getElementById("answer").textContent =
+          "GOD JUL LEO TITTA NÄRA GRANEN";
+      }
+
+    } else {
+
+      cell.classList.add("wrong");
+
+      setTimeout(() => {
+        cell.classList.remove("wrong");
+      }, 500);
+
+    }
+  };
+
+  grid.appendChild(cell);
+
+});
+
+</script>
+
+</body>
+</html>
