@@ -1,0 +1,103 @@
+
+<div class="cipher-box">
+  <h2>🔐 KNÄCK KODEN</h2>
+  <p>Vad är det hemliga meddelandet?</p>
+
+  <input
+    type="text"
+    id="answer"
+    placeholder="Skriv ditt svar här..."
+  >
+
+  <button onclick="checkAnswer()">
+    Kontrollera
+  </button>
+
+  <div id="result"></div>
+
+  <div id="letter">
+    ⭐ DAGENS BOKSTAV: R ⭐
+  </div>
+</div>
+
+<style>
+.cipher-box {
+  max-width: 430px;
+  margin: 20px auto;
+  padding: 28px;
+  text-align: center;
+  background: #173c32;
+  color: white;
+  border: 4px solid #c69b52;
+  border-radius: 18px;
+  font-family: Arial, sans-serif;
+  box-shadow: 0 6px 18px #0003;
+}
+
+.cipher-box h2 {
+  color: #ffdf9a;
+}
+
+.cipher-box input {
+  width: 90%;
+  padding: 14px;
+  margin: 15px 0;
+  border: 2px solid #c69b52;
+  border-radius: 9px;
+  font-size: 18px;
+  text-align: center;
+}
+
+.cipher-box button {
+  background: #d6ad61;
+  color: #302315;
+  padding: 13px 28px;
+  border: none;
+  border-radius: 9px;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#result {
+  font-size: 24px;
+  font-weight: bold;
+  margin-top: 20px;
+}
+
+#letter {
+  display: none;
+  margin-top: 20px;
+  padding: 18px;
+  background: #fff0c9;
+  color: #9c2525;
+  border-radius: 12px;
+  font-size: 23px;
+  font-weight: bold;
+}
+
+</style>
+
+<script>
+function checkAnswer() {
+  const answer = document
+    .getElementById("answer")
+    .value.trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+
+  if (answer === "leo är bäst") {
+    document.getElementById("result").textContent =
+      "🎉 Bra chiffrat! 🎉";
+
+    document.getElementById("letter").style.display =
+      "block";
+  } else {
+    document.getElementById("result").textContent =
+      "❌ Inte riktigt! Försök igen.";
+    
+    document.getElementById("letter").style.display =
+      "none";
+  }
+}
+</script>
