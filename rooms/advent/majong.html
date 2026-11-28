@@ -4,9 +4,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mahjong – Leo</title>
+<title>Jul-Mahjong – Leo</title>
+
 <style>
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
@@ -17,7 +20,9 @@ body {
   text-align: center;
 }
 
-h1 { color: #ffe4a3; }
+h1 {
+  color: #ffe4a3;
+}
 
 .letter {
   display: inline-block;
@@ -30,7 +35,10 @@ h1 { color: #ffe4a3; }
   margin: 8px;
 }
 
-.info { margin: 12px; font-size: 17px; }
+.info {
+  margin: 12px;
+  font-size: 17px;
+}
 
 button {
   cursor: pointer;
@@ -48,7 +56,7 @@ button {
 
 .board {
   position: relative;
-  width: min(96vw, 650px);
+  width: min(96vw, 560px);
   aspect-ratio: 1;
   margin: 25px auto;
   background: #0c3028;
@@ -59,8 +67,8 @@ button {
 
 .tile {
   position: absolute;
-  width: 8.7%;
-  height: 8.7%;
+  width: 14%;
+  height: 14%;
   background: linear-gradient(145deg,#fffef0,#e6d9b8);
   color: #234a3b;
   border: 2px solid #b6a47e;
@@ -69,11 +77,12 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: clamp(13px,3vw,24px);
+  font-size: clamp(16px,4vw,30px);
   font-weight: bold;
   box-shadow: 2px 3px 3px #0006;
   transition: .15s;
   user-select: none;
+  padding: 0;
 }
 
 .tile.top {
@@ -122,42 +131,46 @@ button {
 }
 
 @keyframes pulse {
-  to { transform: scale(1.08); }
+  to {
+    transform: scale(1.08);
+  }
 }
 </style>
 </head>
+
 <body>
 
 <h1>🎄 JUL-MAHJONG 🎄</h1>
-<div class="letter">DAGENS BOKSTAV: Ä</div>
+
+<div class="letter">
+  DAGENS BOKSTAV: Ä
+</div>
 
 <div class="info">
   Matcha två likadana brickor!
   <br>
-  <span id="remaining">125 brickor kvar</span>
+  <span id="remaining">52 brickor kvar</span>
 </div>
 
-<button id="restart" onclick="startGame()">Börja om</button>
+<button id="restart" onclick="startGame()">
+  Börja om
+</button>
 
 <div class="board" id="board"></div>
 
-<div id="message">Lycka till Leo! 🎅</div>
+<div id="message">
+  Lycka till Leo! 🎅
+</div>
 
 <script>
+
 const symbols = [
   "🎄","🎅","⭐","❄️","🎁",
   "🦌","🔔","🕯️","🍬","⛄",
   "🧦","🌟","🎀","🛷","🍪",
   "🧤","🧸","🌲","🥁","🦊",
   "🍎","🪽","🕊️","🧁","❤️",
-  "🎶","🌙","☃️","🧝","🪵",
-  "🏠","🧣","🥜","🍊","🛎️",
-  "🧩","🦉","✨","🎉","🌹",
-  "🍭","🪄","🧦","🕰️","🎨",
-  "🐻","🧊","🪅","🪶","🧡",
-  "🥨","🍫","🌠","🧵","🎺",
-  "🪇","🦢","🪺","🫎","🧁",
-  "🎼","🌈"
+  "🎶","🌙","☃️","🧝","🪵"
 ];
 
 let tiles = [];
@@ -165,7 +178,7 @@ let selected = null;
 let removed = 0;
 
 function shuffle(arr) {
-  for(let i=arr.length-1;i>0;i--){
+  for(let i=arr.length-1;i>0;i--) {
     let j=Math.floor(Math.random()*(i+1));
     [arr[i],arr[j]]=[arr[j],arr[i]];
   }
@@ -173,34 +186,42 @@ function shuffle(arr) {
 }
 
 function startGame() {
+
   const board = document.getElementById("board");
   board.innerHTML = "";
+
   tiles = [];
   selected = null;
   removed = 0;
 
-  // 62 par + en ensam Ä-joker
+  document.getElementById("message").textContent =
+    "Lycka till Leo! 🎅";
+  document.getElementById("message").className = "";
+
+  // Skapa 26 par = 52 brickor
   let values = [];
-  symbols.forEach(s => {
+
+  symbols.slice(0,26).forEach(s => {
     values.push(s,s);
   });
-  values.push("Ä");
 
   shuffle(values);
 
-  // Nedre lagret: 10 x 10
   let index = 0;
 
-  for(let r=0;r<10;r++){
-    for(let c=0;c<10;c++){
-      createTile(index++,r,c,0,values[index-1]);
+  // BOTten: 6 x 6 brickor
+  for(let r=0;r<6;r++) {
+    for(let c=0;c<6;c++) {
+      createTile(index,r,c,0,values[index]);
+      index++;
     }
   }
 
-  // Övre lagret: 5 x 5
-  for(let r=0;r<5;r++){
-    for(let c=0;c<5;c++){
-      createTile(index++,r+2,c+3,1,values[index-1]);
+  // TOPPEN: 4 x 4 brickor
+  for(let r=0;r<4;r++) {
+    for(let c=0;c<4;c++) {
+      createTile(index,r+1,c+1,1,values[index]);
+      index++;
     }
   }
 
@@ -208,14 +229,16 @@ function startGame() {
 }
 
 function createTile(id,r,c,layer,value) {
+
   const el = document.createElement("button");
+
   el.className = "tile" + (layer ? " top" : "");
   el.textContent = value;
 
-  // Övre lagret ligger ovanpå det undre
-  let offset = layer ? 1.1 : 0;
-  el.style.left = (c*9.0 + offset) + "%";
-  el.style.top = (r*9.0 + offset) + "%";
+  let offset = layer ? 1.5 : 0;
+
+  el.style.left = (c*14 + offset) + "%";
+  el.style.top = (r*14 + offset) + "%";
 
   el.onclick = () => choose(id);
 
@@ -227,9 +250,10 @@ function createTile(id,r,c,layer,value) {
 }
 
 function isOpen(t) {
+
   if(!t.alive) return false;
 
-  // En bricka under en levande bricka är blockerad
+  // Brickor under levande brickor är blockerade
   let covered = tiles.some(other =>
     other.alive &&
     other.layer > t.layer &&
@@ -241,19 +265,24 @@ function isOpen(t) {
 
   // Minst en fri sida krävs
   let left = tiles.some(o =>
-    o.alive && o.layer===t.layer &&
-    o.r===t.r && o.c===t.c-1
+    o.alive &&
+    o.layer===t.layer &&
+    o.r===t.r &&
+    o.c===t.c-1
   );
 
   let right = tiles.some(o =>
-    o.alive && o.layer===t.layer &&
-    o.r===t.r && o.c===t.c+1
+    o.alive &&
+    o.layer===t.layer &&
+    o.r===t.r &&
+    o.c===t.c+1
   );
 
   return !left || !right;
 }
 
 function choose(id) {
+
   let t = tiles.find(x=>x.id===id);
 
   if(!t || !isOpen(t)) return;
@@ -270,9 +299,7 @@ function choose(id) {
     return;
   }
 
-  // Ä-jokern kan matchas med vilken bricka som helst
-  if(selected.value===t.value ||
-     selected.value==="Ä" || t.value==="Ä") {
+  if(selected.value===t.value) {
 
     selected.alive=false;
     t.alive=false;
@@ -283,12 +310,15 @@ function choose(id) {
     selected=null;
     removed+=2;
 
-    if(tiles.every(x=>!x.alive)){
+    if(tiles.every(x=>!x.alive)) {
       document.getElementById("message").textContent =
         "🎉 Bra jobbat Leo! 🎉";
+
       document.getElementById("message").className="win";
     }
+
   } else {
+
     selected=t;
   }
 
@@ -296,19 +326,23 @@ function choose(id) {
 }
 
 function update() {
+
   tiles.forEach(t=>{
+
     if(!t.alive) return;
 
     t.el.classList.toggle("open",isOpen(t));
     t.el.classList.toggle("blocked",!isOpen(t));
     t.el.classList.toggle("selected",selected===t);
+
   });
 
   document.getElementById("remaining").textContent =
-    (125-removed)+" brickor kvar";
+    (52-removed)+" brickor kvar";
 }
 
 startGame();
+
 </script>
 
 </body>
