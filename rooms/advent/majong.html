@@ -30,9 +30,8 @@ h1 {
   text-shadow: 0 2px 8px rgba(0,0,0,0.45);
 }
 
-/* Statusfält */
 .statusbar {
-  width: min(96vw, 760px);
+  width: min(96vw, 720px);
   margin: 6px auto 10px;
   background: rgba(10, 34, 27, 0.88);
   border: 1px solid #8a6938;
@@ -57,11 +56,10 @@ h1 {
   font-variant-numeric: tabular-nums;
 }
 
-/* Spelbrädet */
 .board-wrapper {
   position: relative;
-  width: min(96vw, 760px);
-  aspect-ratio: 1.25 / 1;
+  width: min(96vw, 720px);
+  aspect-ratio: 1.2 / 1;
   margin: 6px auto 12px;
   background: radial-gradient(circle, #144436 0%, #0b2920 100%);
   border: 4px solid #b78a4c;
@@ -76,10 +74,9 @@ h1 {
   height: 100%;
 }
 
-/* 3D-brickor i Mahjong-stil */
 .tile {
   position: absolute;
-  width: 9.2%;
+  width: 11%;
   height: 13.5%;
   background: linear-gradient(155deg, #fffef6 0%, #f3e7c8 75%, #e3d1a3 100%);
   color: #1f3b30;
@@ -92,17 +89,13 @@ h1 {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: clamp(18px, 3.2vw, 34px);
+  font-size: clamp(20px, 3.4vw, 34px);
   padding: 0;
   transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.12s ease;
 }
 
 .tile.layer-1 {
   background: linear-gradient(155deg, #ffffff 0%, #f8eed4 75%, #ebd9ae 100%);
-}
-
-.tile.layer-2 {
-  background: linear-gradient(155deg, #fffdf9 0%, #fcf3de 75%, #f0dfb7 100%);
 }
 
 .tile.open {
@@ -152,9 +145,8 @@ button.action-btn:hover {
   background: #e0ad59;
 }
 
-/* Meddelanderuta */
 #banner {
-  width: min(96vw, 760px);
+  width: min(96vw, 720px);
   min-height: 46px;
   margin: 4px auto 8px;
   padding: 8px 16px;
@@ -207,7 +199,7 @@ button.action-btn:hover {
 
 <div class="statusbar">
   <div class="stat">⏱️ Tid: <strong id="timer">00:00</strong></div>
-  <div class="stat">🀄 Brickor kvar: <strong id="remaining">56</strong></div>
+  <div class="stat">🀄 Brickor kvar: <strong id="remaining">52</strong></div>
   <div class="stat">✨ Lediga par: <strong id="movesCount">0</strong></div>
 </div>
 
@@ -221,9 +213,10 @@ button.action-btn:hover {
 </div>
 
 <script>
-const allSymbols = [
+// 13 symboler × 4 brickor = 52 brickor
+const symbols = [
   "🎄","🎅","⭐","❄️","🎁","🦌","🔔",
-  "🕯️","🍬","⛄","🧦","🌟","🎀","🍪"
+  "🕯️","🍬","⛄","🧦","🌟","🎀"
 ];
 
 let tiles = [];
@@ -233,143 +226,88 @@ let seconds = 0;
 let timerInterval = null;
 let gameOver = false;
 
-// Julgranslayout: 56 brickor (14 symboler × 4 brickor)
-function getLayoutCoords() {
-  const coords = [];
+// 36 brickor i lager 0 + 16 brickor i lager 1 = 52 brickor
+function getCoords() {
+  const list = [];
 
-  // Lager 0 (botten): 36 brickor
-  const rows0 = [
-    [8],
-    [7, 9],
-    [6, 8, 10],
-    [5, 7, 9, 11],
-    [6, 8, 10],
-    [4, 6, 8, 10, 12],
-    [3, 5, 7, 9, 11, 13],
-    [2, 4, 6, 8, 10, 12, 14],
-    [7, 9],
-    [7, 9]
-  ];
-  rows0.forEach((cols, rIdx) => {
-    cols.forEach(gx => coords.push({ gx, gy: rIdx * 1.35 + 0.5, z: 0 }));
-  });
+  // Lager 0: 6x6
+  for (let r = 0; r < 6; r++) {
+    for (let c = 0; c < 6; c++) {
+      list.push({
+        gx: c * 2 + 1,
+        gy: r * 2 + 1,
+        z: 0
+      });
+    }
+  }
 
-  // Lager 1 (mitten): 16 brickor
-  const rows1 = [
-    [8],
-    [7, 9],
-    [6, 8, 10],
-    [5, 7, 9, 11],
-    [6, 8, 10],
-    [7, 9],
-    [8]
-  ];
-  rows1.forEach((cols, rIdx) => {
-    cols.forEach(gx => coords.push({ gx, gy: (rIdx + 2) * 1.35 + 0.5, z: 1 }));
-  });
+  // Lager 1: 4x4 centrerat
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      list.push({
+        gx: c * 2 + 3,
+        gy: r * 2 + 3,
+        z: 1
+      });
+    }
+  }
 
-  // Lager 2 (toppen): 4 brickor
-  [[8], [7, 9], [8]].forEach((cols, rIdx) => {
-    cols.forEach(gx => coords.push({ gx, gy: (rIdx + 4) * 1.35 + 0.5, z: 2 }));
-  });
-
-  return coords;
+  return list;
 }
 
 function shuffle(arr) {
-  for (let i = arr.length - 1; i > 0; i--) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
+    [copy[i], copy[j]] = [copy[j], copy[i]];
   }
-  return arr;
+  return copy;
 }
 
-// En bricka är fri om inget ligger ovanpå den och minst en sida (vänster/höger) är öppen
 function isTileFree(tile, activeList) {
+  // Täckt av bricka i lagret ovanför?
   const covered = activeList.some(other =>
     other !== tile &&
     other.z > tile.z &&
-    Math.abs(other.gx - tile.gx) < 1.85 &&
-    Math.abs(other.gy - tile.gy) < 1.25
+    Math.abs(other.gx - tile.gx) < 2 &&
+    Math.abs(other.gy - tile.gy) < 2
   );
   if (covered) return false;
 
+  // Blockerad till vänster eller höger i samma lager?
   const blockedLeft = activeList.some(other =>
     other !== tile &&
     other.z === tile.z &&
-    other.gx < tile.gx &&
-    (tile.gx - other.gx) <= 2.05 &&
-    Math.abs(other.gy - tile.gy) < 1.15
+    other.gy === tile.gy &&
+    other.gx === tile.gx - 2
   );
 
   const blockedRight = activeList.some(other =>
     other !== tile &&
     other.z === tile.z &&
-    other.gx > tile.gx &&
-    (other.gx - tile.gx) <= 2.05 &&
-    Math.abs(other.gy - tile.gy) < 1.15
+    other.gy === tile.gy &&
+    other.gx === tile.gx + 2
   );
 
   return !blockedLeft || !blockedRight;
 }
 
-// Bygger en giv baklänges med 4 brickor av varje symbol så den alltid går att klara
-function buildSolvableDeal() {
-  const coords = getLayoutCoords();
-  const numGroups = Math.floor(coords.length / 4);
-  const chosenSymbols = allSymbols.slice(0, numGroups);
-
-  let pairs = [];
-  chosenSymbols.forEach(sym => {
-    pairs.push([sym, sym], [sym, sym]);
+function createDeal() {
+  const coords = getCoords();
+  // Skapa exakt 4 exemplar av varje av de 13 symbolerna (52 st)
+  let deck = [];
+  symbols.forEach(s => {
+    deck.push(s, s, s, s);
   });
+  deck = shuffle(deck);
 
-  let bestPlacement = null;
-  let mostPlaced = -1;
-
-  for (let attempt = 0; attempt < 50; attempt++) {
-    let remaining = coords.map((c, idx) => ({ id: idx, ...c, value: null }));
-    let placed = [];
-    let shuffledPairs = shuffle([...pairs]);
-
-    for (let pair of shuffledPairs) {
-      let freeOnes = remaining.filter(t => isTileFree(t, remaining));
-      if (freeOnes.length < 2) break;
-
-      shuffle(freeOnes);
-      const t1 = freeOnes[0];
-      const t2 = freeOnes[1];
-      t1.value = pair[0];
-      t2.value = pair[1];
-
-      placed.push(t1, t2);
-      remaining = remaining.filter(t => t !== t1 && t !== t2);
-    }
-
-    if (remaining.length === 0) {
-      return placed.sort((a, b) => a.id - b.id);
-    }
-
-    if (placed.length > mostPlaced) {
-      mostPlaced = placed.length;
-      bestPlacement = { placed, remaining };
-    }
-  }
-
-  // Fyll eventuella kvarvarande platser med matchande par från däcket
-  let pool = [];
-  chosenSymbols.forEach(sym => pool.push(sym, sym, sym, sym));
-  bestPlacement.placed.forEach(p => {
-    const idx = pool.indexOf(p.value);
-    if (idx !== -1) pool.splice(idx, 1);
-  });
-  shuffle(pool);
-
-  bestPlacement.remaining.forEach((slot, i) => {
-    slot.value = pool[i % pool.length];
-  });
-
-  return [...bestPlacement.placed, ...bestPlacement.remaining].sort((a, b) => a.id - b.id);
+  return coords.map((c, idx) => ({
+    id: idx,
+    gx: c.gx,
+    gy: c.gy,
+    z: c.z,
+    value: deck[idx]
+  }));
 }
 
 function startTimer() {
@@ -391,7 +329,7 @@ function updateTimerDisplay() {
 }
 
 function newGame() {
-  initialDeal = buildSolvableDeal();
+  initialDeal = createDeal();
   loadDeal(initialDeal);
 }
 
@@ -414,14 +352,15 @@ function loadDeal(dealData) {
 
   dealData.forEach(item => {
     const el = document.createElement("button");
+    el.type = "button";
     el.className = `tile layer-${item.z}`;
     el.textContent = item.value;
 
-    const leftPct = 4 + item.gx * 5.1 - item.z * 0.55;
-    const topPct = 3 + item.gy * 6.0 - item.z * 0.75;
+    const leftPct = 7 + (item.gx - 1) * 7.2 - item.z * 0.6;
+    const topPct = 5 + (item.gy - 1) * 7.6 - item.z * 0.8;
     el.style.left = leftPct + "%";
     el.style.top = topPct + "%";
-    el.style.zIndex = item.z * 20 + Math.round(item.gy);
+    el.style.zIndex = item.z * 20 + item.gy;
 
     const tileObj = {
       id: item.id,
@@ -433,7 +372,7 @@ function loadDeal(dealData) {
       alive: true
     };
 
-    el.onclick = () => onTileClick(tileObj);
+    el.addEventListener("click", () => onTileClick(tileObj));
     board.appendChild(el);
     tiles.push(tileObj);
   });
@@ -507,7 +446,7 @@ function checkGameState() {
     banner.className = "stuck";
     banner.innerHTML = `
       ⚠️ Du klarar det inte, testa igen!
-      <button class="action-btn" onclick="restartDeal()">Testa igen</button>
+      <button type="button" class="action-btn" onclick="restartDeal()">Testa igen</button>
     `;
   } else {
     banner.className = "";
@@ -527,5 +466,16 @@ function updateBoard() {
     t.el.classList.toggle("blocked", !free);
     t.el.classList.toggle("selected", selected === t);
 
-    const baseZ = t.z * 20 + Math.round(t.gy);
+    const baseZ = t.z * 20 + t.gy;
     t.el.style.zIndex = (selected === t) ? 200 : baseZ;
+  });
+
+  document.getElementById("remaining").textContent = active.length;
+  document.getElementById("movesCount").textContent = pairs.length;
+}
+
+window.addEventListener("DOMContentLoaded", newGame);
+</script>
+
+</body>
+</html>
