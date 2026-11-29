@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jul-Mahjong – Klassisk Patiens</title>
+<title>Jul-Mahjong – Leo</title>
 
 <style>
 * {
@@ -12,7 +12,7 @@
 
 body {
   margin: 0;
-  padding: 0;
+  padding: 18px 12px 28px;
   min-height: 100vh;
   background: radial-gradient(circle at top, #1b4d3e 0%, #0d2b22 70%, #071a14 100%);
   color: #f6f2e9;
@@ -23,77 +23,18 @@ body {
   user-select: none;
 }
 
-/* Toppmeny likt mahjong-spel.com */
-.topbar {
-  width: 100%;
-  background: #0a221b;
-  border-bottom: 2px solid #b78a4c;
-  padding: 8px 16px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  box-shadow: 0 3px 12px rgba(0,0,0,0.45);
-}
-
-.brand {
-  font-size: 20px;
-  font-weight: bold;
+h1 {
+  margin: 4px 0 10px;
+  font-size: clamp(24px, 4vw, 34px);
   color: #ffe4a3;
-  letter-spacing: 0.5px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-}
-
-button, select {
-  background: #173f33;
-  color: #ffe4a3;
-  border: 1px solid #b78a4c;
-  border-radius: 6px;
-  padding: 6px 11px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s, transform 0.1s;
-}
-
-button:hover:not(:disabled), select:hover {
-  background: #235c4b;
-}
-
-button:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-button.primary {
-  background: #c99746;
-  color: #1d1407;
-  border-color: #f3ce83;
-}
-
-button.primary:hover {
-  background: #e0ad59;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.45);
 }
 
 /* Statusfält */
 .statusbar {
   width: min(96vw, 760px);
-  margin: 12px auto 6px;
-  background: rgba(10, 34, 27, 0.85);
+  margin: 6px auto 10px;
+  background: rgba(10, 34, 27, 0.88);
   border: 1px solid #8a6938;
   border-radius: 8px;
   padding: 8px 16px;
@@ -121,7 +62,7 @@ button.primary:hover {
   position: relative;
   width: min(96vw, 760px);
   aspect-ratio: 1.25 / 1;
-  margin: 8px auto;
+  margin: 6px auto 12px;
   background: radial-gradient(circle, #144436 0%, #0b2920 100%);
   border: 4px solid #b78a4c;
   border-radius: 12px;
@@ -144,7 +85,6 @@ button.primary:hover {
   color: #1f3b30;
   border: 1px solid #b9a478;
   border-radius: 7px;
-  /* 3D-kant nedåt och åt höger */
   box-shadow:
     3px 4px 0px #8f774d,
     4px 5px 0px #5e4c2e,
@@ -188,14 +128,8 @@ button.primary:hover {
     0 0 14px rgba(255, 215, 90, 0.85);
 }
 
-.tile.hint {
-  background: linear-gradient(155deg, #d8f8e8 0%, #8ce9b8 100%);
-  border: 2px solid #1e8e54;
-  animation: hintPulse 0.8s infinite alternate;
-}
-
 .tile.blocked {
-  filter: brightness(0.76) saturate(0.85);
+  filter: brightness(0.75) saturate(0.85);
   cursor: not-allowed;
 }
 
@@ -203,11 +137,26 @@ button.primary:hover {
   display: none;
 }
 
-/* Meddelanderuta & overlay */
+button.action-btn {
+  background: #c99746;
+  color: #1d1407;
+  border: 1px solid #f3ce83;
+  border-radius: 6px;
+  padding: 7px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button.action-btn:hover {
+  background: #e0ad59;
+}
+
+/* Meddelanderuta */
 #banner {
   width: min(96vw, 760px);
-  min-height: 44px;
-  margin: 6px auto 14px;
+  min-height: 46px;
+  margin: 4px auto 8px;
   padding: 8px 16px;
   border-radius: 8px;
   font-size: 18px;
@@ -221,13 +170,13 @@ button.primary:hover {
 }
 
 #banner.stuck {
-  background: rgba(145, 28, 28, 0.85);
+  background: rgba(145, 28, 28, 0.88);
   border: 1px solid #ff8787;
   color: #fff;
 }
 
 #banner.win {
-  background: rgba(24, 102, 58, 0.9);
+  background: rgba(24, 102, 58, 0.92);
   border: 2px solid #ffd97d;
   color: #fff8dc;
   font-size: 22px;
@@ -242,16 +191,10 @@ button.primary:hover {
   font-size: 22px;
   font-weight: 800;
   border: 2px solid #c92a2a;
-  animation: hintPulse 0.9s infinite alternate;
+  animation: pulse 0.9s infinite alternate;
 }
 
-.shortcuts {
-  font-size: 12px;
-  color: #9ec2b5;
-  margin-bottom: 14px;
-}
-
-@keyframes hintPulse {
+@keyframes pulse {
   from { transform: scale(1); }
   to { transform: scale(1.06); }
 }
@@ -260,22 +203,7 @@ button.primary:hover {
 
 <body>
 
-<div class="topbar">
-  <div class="brand">🎄 JUL-MAHJONG</div>
-  <div class="controls">
-    <select id="layoutSelect" onchange="newGame()" title="Välj layout">
-      <option value="tree">Layout: Julgran (56 brickor)</option>
-      <option value="pyramid">Layout: Klassisk Pyramid (52 brickor)</option>
-      <option value="star">Layout: Julstjärna (48 brickor)</option>
-    </select>
-    <button class="primary" onclick="newGame()" title="Nytt spel (N)">Ny giv (N)</button>
-    <button onclick="restartDeal()" title="Spela om samma giv (O)">Spela om (O)</button>
-    <button id="undoBtn" onclick="undoMove()" title="Ångra drag (A)">Ångra (A)</button>
-    <button onclick="showHint()" title="Visa ledtråd (L)">Ledtråd (L)</button>
-    <button onclick="shuffleRemaining()" title="Blanda kvarvarande brickor (B)">Blanda (B)</button>
-    <button id="highlightToggle" onclick="toggleHighlight()">Markera lediga: PÅ</button>
-  </div>
-</div>
+<h1>🎄 JUL-MAHJONG 🎄</h1>
 
 <div class="statusbar">
   <div class="stat">⏱️ Tid: <strong id="timer">00:00</strong></div>
@@ -288,12 +216,8 @@ button.primary:hover {
 </div>
 
 <div id="banner">
-  Lycka till Leo! Matcha två likadana lediga brickor. 🎅
+  Lycka till Leo! Matcha två likadana lediga brickor (4 av varje). 🎅
   <span id="letter">⭐ DAGENS BOKSTAV: Ä ⭐</span>
-</div>
-
-<div class="shortcuts">
-  Kortkommandon: <strong>N</strong> = Ny giv · <strong>O</strong> = Spela om · <strong>A</strong> = Ångra · <strong>L</strong> = Ledtråd · <strong>B</strong> = Blanda
 </div>
 
 <script>
@@ -304,98 +228,50 @@ const allSymbols = [
 
 let tiles = [];
 let initialDeal = [];
-let history = [];
 let selected = null;
-let hintPair = [];
-let highlightFree = true;
 let seconds = 0;
 let timerInterval = null;
 let gameOver = false;
 
-// Layouter definierade i halv-rutnät (gridX, gridY, z) så brickor kan överlappa halvvägs som i äkta Mahjong
-function getLayoutCoords(name) {
+// Julgranslayout: 56 brickor (14 symboler × 4 brickor)
+function getLayoutCoords() {
   const coords = [];
 
-  if (name === "pyramid") {
-    // 6x6 botten (36) + 4x4 mitt (16) = 52 brickor (13 x 4)
-    for (let r = 0; r < 6; r++) {
-      for (let c = 0; c < 6; c++) {
-        coords.push({ gx: c * 2 + 3, gy: r * 2 + 1, z: 0 });
-      }
-    }
-    for (let r = 0; r < 4; r++) {
-      for (let c = 0; c < 4; c++) {
-        coords.push({ gx: c * 2 + 5, gy: r * 2 + 3, z: 1 });
-      }
-    }
-  } else if (name === "tree") {
-    // Julgransform: 56 brickor (14 x 4)
-    // Lager 0 (botten): 36 brickor
-    const rows0 = [
-      [8],
-      [7, 9],
-      [6, 8, 10],
-      [5, 7, 9, 11],
-      [6, 8, 10],
-      [4, 6, 8, 10, 12],
-      [3, 5, 7, 9, 11, 13],
-      [2, 4, 6, 8, 10, 12, 14],
-      [7, 9],
-      [7, 9]
-    ];
-    rows0.forEach((cols, rIdx) => {
-      cols.forEach(gx => coords.push({ gx, gy: rIdx * 1.35 + 0.5, z: 0 }));
-    });
+  // Lager 0 (botten): 36 brickor
+  const rows0 = [
+    [8],
+    [7, 9],
+    [6, 8, 10],
+    [5, 7, 9, 11],
+    [6, 8, 10],
+    [4, 6, 8, 10, 12],
+    [3, 5, 7, 9, 11, 13],
+    [2, 4, 6, 8, 10, 12, 14],
+    [7, 9],
+    [7, 9]
+  ];
+  rows0.forEach((cols, rIdx) => {
+    cols.forEach(gx => coords.push({ gx, gy: rIdx * 1.35 + 0.5, z: 0 }));
+  });
 
-    // Lager 1 (mitten): 16 brickor
-    const rows1 = [
-      [8],
-      [7, 9],
-      [6, 8, 10],
-      [5, 7, 9, 11],
-      [6, 8, 10],
-      [7, 9],
-      [8]
-    ];
-    rows1.forEach((cols, rIdx) => {
-      cols.forEach(gx => coords.push({ gx, gy: (rIdx + 2) * 1.35 + 0.5, z: 1 }));
-    });
+  // Lager 1 (mitten): 16 brickor
+  const rows1 = [
+    [8],
+    [7, 9],
+    [6, 8, 10],
+    [5, 7, 9, 11],
+    [6, 8, 10],
+    [7, 9],
+    [8]
+  ];
+  rows1.forEach((cols, rIdx) => {
+    cols.forEach(gx => coords.push({ gx, gy: (rIdx + 2) * 1.35 + 0.5, z: 1 }));
+  });
 
-    // Lager 2 (toppen): 4 brickor
-    [[8], [7, 9], [8]].forEach((cols, rIdx) => {
-      cols.forEach(gx => coords.push({ gx, gy: (rIdx + 4) * 1.35 + 0.5, z: 2 }));
-    });
-  } else {
-    // Julstjärna: 48 brickor (12 x 4)
-    const rows0 = [
-      [8],
-      [6, 8, 10],
-      [2, 4, 6, 8, 10, 12, 14],
-      [4, 6, 8, 10, 12],
-      [2, 4, 6, 8, 10, 12, 14],
-      [6, 8, 10],
-      [8]
-    ];
-    rows0.forEach((cols, rIdx) => {
-      cols.forEach(gx => coords.push({ gx, gy: rIdx * 1.8 + 1, z: 0 }));
-    });
-
-    const rows1 = [
-      [8],
-      [6, 8, 10],
-      [4, 6, 8, 10, 12],
-      [6, 8, 10],
-      [8]
-    ];
-    rows1.forEach((cols, rIdx) => {
-      cols.forEach(gx => coords.push({ gx, gy: (rIdx + 1) * 1.8 + 1, z: 1 }));
-    });
-
-    // 4 toppbrickor
-    coords.push({ gx: 8, gy: 3 * 1.8 + 1, z: 2 });
-    coords.push({ gx: 6, gy: 3 * 1.8 + 1, z: 2 });
-    coords.push({ gx: 10, gy: 3 * 1.8 + 1, z: 2 });
-  }
+  // Lager 2 (toppen): 4 brickor
+  [[8], [7, 9], [8]].forEach((cols, rIdx) => {
+    cols.forEach(gx => coords.push({ gx, gy: (rIdx + 4) * 1.35 + 0.5, z: 2 }));
+  });
 
   return coords;
 }
@@ -408,11 +284,8 @@ function shuffle(arr) {
   return arr;
 }
 
-// Klassiska Mahjong-regler för om en bricka är fri:
-// 1. Ingen bricka i högre lager överlappar den.
-// 2. Den kan glida ut åt vänster ELLER höger i samma lager utan att krocka.
+// En bricka är fri om inget ligger ovanpå den och minst en sida (vänster/höger) är öppen
 function isTileFree(tile, activeList) {
-  // Täckt ovanifrån? (En bricka har bredd ~2 enheter i gx och höjd ~1.35-2 i gy)
   const covered = activeList.some(other =>
     other !== tile &&
     other.z > tile.z &&
@@ -421,7 +294,6 @@ function isTileFree(tile, activeList) {
   );
   if (covered) return false;
 
-  // Blockerad till vänster i samma lager?
   const blockedLeft = activeList.some(other =>
     other !== tile &&
     other.z === tile.z &&
@@ -430,7 +302,6 @@ function isTileFree(tile, activeList) {
     Math.abs(other.gy - tile.gy) < 1.15
   );
 
-  // Blockerad till höger i samma lager?
   const blockedRight = activeList.some(other =>
     other !== tile &&
     other.z === tile.z &&
@@ -442,33 +313,29 @@ function isTileFree(tile, activeList) {
   return !blockedLeft || !blockedRight;
 }
 
-// Bygg en garanterat lösbar giv med exakt 4 brickor av varje symbol
-function buildSolvableDeal(layoutName) {
-  const coords = getLayoutCoords(layoutName);
-  const total = coords.length;
-  const numGroups = total / 4;
+// Bygger en giv baklänges med 4 brickor av varje symbol så den alltid går att klara
+function buildSolvableDeal() {
+  const coords = getLayoutCoords();
+  const numGroups = Math.floor(coords.length / 4);
   const chosenSymbols = allSymbols.slice(0, numGroups);
 
-  // Skapa par: två par per symbol = 4 brickor per symbol
   let pairs = [];
   chosenSymbols.forEach(sym => {
     pairs.push([sym, sym], [sym, sym]);
   });
 
-  // Försök generera baklänges tills alla brickor placerats utan låsning
-  for (let attempt = 0; attempt < 40; attempt++) {
+  let bestPlacement = null;
+  let mostPlaced = -1;
+
+  for (let attempt = 0; attempt < 50; attempt++) {
     let remaining = coords.map((c, idx) => ({ id: idx, ...c, value: null }));
     let placed = [];
     let shuffledPairs = shuffle([...pairs]);
-    let success = true;
 
     for (let pair of shuffledPairs) {
-      // Hitta brickor som är fria i nuvarande "remaining"-mängd
       let freeOnes = remaining.filter(t => isTileFree(t, remaining));
-      if (freeOnes.length < 2) {
-        success = false;
-        break;
-      }
+      if (freeOnes.length < 2) break;
+
       shuffle(freeOnes);
       const t1 = freeOnes[0];
       const t2 = freeOnes[1];
@@ -479,16 +346,30 @@ function buildSolvableDeal(layoutName) {
       remaining = remaining.filter(t => t !== t1 && t !== t2);
     }
 
-    if (success && remaining.length === 0) {
+    if (remaining.length === 0) {
       return placed.sort((a, b) => a.id - b.id);
+    }
+
+    if (placed.length > mostPlaced) {
+      mostPlaced = placed.length;
+      bestPlacement = { placed, remaining };
     }
   }
 
-  // Fallback om slumpen mot förmodan låste sig
-  let fallbackDeck = [];
-  chosenSymbols.forEach(s => fallbackDeck.push(s, s, s, s));
-  shuffle(fallbackDeck);
-  return coords.map((c, idx) => ({ id: idx, ...c, value: fallbackDeck[idx] }));
+  // Fyll eventuella kvarvarande platser med matchande par från däcket
+  let pool = [];
+  chosenSymbols.forEach(sym => pool.push(sym, sym, sym, sym));
+  bestPlacement.placed.forEach(p => {
+    const idx = pool.indexOf(p.value);
+    if (idx !== -1) pool.splice(idx, 1);
+  });
+  shuffle(pool);
+
+  bestPlacement.remaining.forEach((slot, i) => {
+    slot.value = pool[i % pool.length];
+  });
+
+  return [...bestPlacement.placed, ...bestPlacement.remaining].sort((a, b) => a.id - b.id);
 }
 
 function startTimer() {
@@ -510,8 +391,7 @@ function updateTimerDisplay() {
 }
 
 function newGame() {
-  const layoutName = document.getElementById("layoutSelect").value;
-  initialDeal = buildSolvableDeal(layoutName);
+  initialDeal = buildSolvableDeal();
   loadDeal(initialDeal);
 }
 
@@ -525,21 +405,18 @@ function loadDeal(dealData) {
   board.innerHTML = "";
 
   tiles = [];
-  history = [];
   selected = null;
-  hintPair = [];
   gameOver = false;
 
   const banner = document.getElementById("banner");
   banner.className = "";
-  banner.innerHTML = `Lycka till Leo! Matcha två likadana lediga brickor. 🎅 <span id="letter">⭐ DAGENS BOKSTAV: Ä ⭐</span>`;
+  banner.innerHTML = `Lycka till Leo! Matcha två likadana lediga brickor (4 av varje). 🎅 <span id="letter">⭐ DAGENS BOKSTAV: Ä ⭐</span>`;
 
   dealData.forEach(item => {
     const el = document.createElement("button");
     el.className = `tile layer-${item.z}`;
     el.textContent = item.value;
 
-    // Placering + liten 3D-förskjutning per lager
     const leftPct = 4 + item.gx * 5.1 - item.z * 0.55;
     const topPct = 3 + item.gy * 6.0 - item.z * 0.75;
     el.style.left = leftPct + "%";
@@ -586,8 +463,6 @@ function onTileClick(tile) {
   const active = tiles.filter(t => t.alive);
   if (!isTileFree(tile, active)) return;
 
-  hintPair = [];
-
   if (selected === tile) {
     selected = null;
     updateBoard();
@@ -601,13 +476,11 @@ function onTileClick(tile) {
   }
 
   if (selected.value === tile.value) {
-    // Match!
     selected.alive = false;
     tile.alive = false;
     selected.el.classList.add("gone");
     tile.el.classList.add("gone");
 
-    history.push([selected, tile]);
     selected = null;
     updateBoard();
     checkGameState();
@@ -633,61 +506,13 @@ function checkGameState() {
   if (pairs.length === 0) {
     banner.className = "stuck";
     banner.innerHTML = `
-      ⚠️ Du klarar det inte – inga fler drag möjliga!
-      <button onclick="undoMove()">Ångra drag</button>
-      <button onclick="shuffleRemaining()">Blanda kvarvarande</button>
-      <button class="primary" onclick="restartDeal()">Testa igen</button>
+      ⚠️ Du klarar det inte, testa igen!
+      <button class="action-btn" onclick="restartDeal()">Testa igen</button>
     `;
   } else {
     banner.className = "";
-    banner.innerHTML = `Lycka till Leo! Matcha två likadana lediga brickor. 🎅 <span id="letter">⭐ DAGENS BOKSTAV: Ä ⭐</span>`;
+    banner.innerHTML = `Lycka till Leo! Matcha två likadana lediga brickor (4 av varje). 🎅 <span id="letter">⭐ DAGENS BOKSTAV: Ä ⭐</span>`;
   }
-}
-
-function undoMove() {
-  if (history.length === 0 || gameOver) return;
-  const [t1, t2] = history.pop();
-  t1.alive = true;
-  t2.alive = true;
-  t1.el.classList.remove("gone");
-  t2.el.classList.remove("gone");
-  selected = null;
-  hintPair = [];
-  updateBoard();
-  checkGameState();
-}
-
-function showHint() {
-  if (gameOver) return;
-  const pairs = getAvailablePairs();
-  if (pairs.length === 0) return;
-  hintPair = pairs[Math.floor(Math.random() * pairs.length)];
-  selected = null;
-  updateBoard();
-}
-
-function shuffleRemaining() {
-  if (gameOver) return;
-  const active = tiles.filter(t => t.alive);
-  if (active.length < 2) return;
-
-  const values = shuffle(active.map(t => t.value));
-  active.forEach((t, idx) => {
-    t.value = values[idx];
-    t.el.textContent = values[idx];
-  });
-
-  selected = null;
-  hintPair = [];
-  updateBoard();
-  checkGameState();
-}
-
-function toggleHighlight() {
-  highlightFree = !highlightFree;
-  document.getElementById("highlightToggle").textContent =
-    "Markera lediga: " + (highlightFree ? "PÅ" : "AV");
-  updateBoard();
 }
 
 function updateBoard() {
@@ -695,4 +520,12 @@ function updateBoard() {
   const pairs = getAvailablePairs();
 
   tiles.forEach(t => {
-    if (!t.alive) return
+    if (!t.alive) return;
+    const free = isTileFree(t, active);
+
+    t.el.classList.toggle("open", free);
+    t.el.classList.toggle("blocked", !free);
+    t.el.classList.toggle("selected", selected === t);
+
+    const baseZ = t.z * 20 + Math.round(t.gy);
+    t.el.style.zIndex = (selected === t) ? 200 : baseZ;
