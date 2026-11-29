@@ -76,8 +76,8 @@ h1 {
 
 .tile {
   position: absolute;
-  width: 11%;
-  height: 13.5%;
+  width: 11.2%;
+  height: 13.8%;
   background: linear-gradient(155deg, #fffef6 0%, #f3e7c8 75%, #e3d1a3 100%);
   color: #1f3b30;
   border: 1px solid #b9a478;
@@ -122,27 +122,12 @@ h1 {
 }
 
 .tile.blocked {
-  filter: brightness(0.75) saturate(0.85);
+  filter: brightness(0.72) saturate(0.8);
   cursor: not-allowed;
 }
 
 .tile.gone {
   display: none;
-}
-
-button.action-btn {
-  background: #c99746;
-  color: #1d1407;
-  border: 1px solid #f3ce83;
-  border-radius: 6px;
-  padding: 7px 14px;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-button.action-btn:hover {
-  background: #e0ad59;
 }
 
 #banner {
@@ -159,12 +144,6 @@ button.action-btn:hover {
   align-items: center;
   justify-content: center;
   gap: 12px;
-}
-
-#banner.stuck {
-  background: rgba(145, 28, 28, 0.88);
-  border: 1px solid #ff8787;
-  color: #fff;
 }
 
 #banner.win {
@@ -199,7 +178,7 @@ button.action-btn:hover {
 
 <div class="statusbar">
   <div class="stat">⏱️ Tid: <strong id="timer">00:00</strong></div>
-  <div class="stat">🀄 Brickor kvar: <strong id="remaining">52</strong></div>
+  <div class="stat">🀄 Brickor kvar: <strong id="remaining">40</strong></div>
   <div class="stat">✨ Lediga par: <strong id="movesCount">0</strong></div>
 </div>
 
@@ -213,24 +192,22 @@ button.action-btn:hover {
 </div>
 
 <script>
-// 13 symboler × 4 brickor = 52 brickor
+// 10 symboler × 4 brickor = 40 brickor (lättare och överskådligare)
 const symbols = [
-  "🎄","🎅","⭐","❄️","🎁","🦌","🔔",
-  "🕯️","🍬","⛄","🧦","🌟","🎀"
+  "🎄","🎅","⭐","❄️","🎁",
+  "🦌","🔔","🍬","⛄","🧦"
 ];
 
 let tiles = [];
-let initialDeal = [];
 let selected = null;
 let seconds = 0;
 let timerInterval = null;
 let gameOver = false;
 
-// 36 brickor i lager 0 + 16 brickor i lager 1 = 52 brickor
+// 36 brickor i lager 0 (6x6) + 4 brickor i lager 1 (2x2 i mitten) = 40 brickor
 function getCoords() {
   const list = [];
 
-  // Lager 0: 6x6
   for (let r = 0; r < 6; r++) {
     for (let c = 0; c < 6; c++) {
       list.push({
@@ -241,12 +218,11 @@ function getCoords() {
     }
   }
 
-  // Lager 1: 4x4 centrerat
-  for (let r = 0; r < 4; r++) {
-    for (let c = 0; c < 4; c++) {
+  for (let r = 2; r < 4; r++) {
+    for (let c = 2; c < 4; c++) {
       list.push({
-        gx: c * 2 + 3,
-        gy: r * 2 + 3,
+        gx: c * 2 + 1,
+        gy: r * 2 + 1,
         z: 1
       });
     }
@@ -294,7 +270,6 @@ function isTileFree(tile, activeList) {
 
 function createDeal() {
   const coords = getCoords();
-  // Skapa exakt 4 exemplar av varje av de 13 symbolerna (52 st)
   let deck = [];
   symbols.forEach(s => {
     deck.push(s, s, s, s);
@@ -329,16 +304,7 @@ function updateTimerDisplay() {
 }
 
 function newGame() {
-  initialDeal = createDeal();
-  loadDeal(initialDeal);
-}
-
-function restartDeal() {
-  if (!initialDeal.length) return;
-  loadDeal(initialDeal);
-}
-
-function loadDeal(dealData) {
+  const dealData = createDeal();
   const board = document.getElementById("board");
   board.innerHTML = "";
 
@@ -396,6 +362,38 @@ function getAvailablePairs() {
   return pairs;
 }
 
+// Blandar kvarvarande brickor så att minst ett matchande ledigt par alltid finns
+function ensurePlayableBoard() {
+  const active = tiles.filter(t => t.alive);
+  if (active.length < 2) return;
+
+  const free = active.filter(t => isTileFree(t, active));
+  if (free.length < 2) return;
+
+  let vals = active.map(t => t.value);
+
+  for (let attempt = 0; attempt < 30; attempt++) {
+    vals = shuffle(vals);
+    active.forEach((t, idx) => {
+      t.value = vals[idx];
+      t.el.textContent = vals[idx];
+    });
+    if (getAvailablePairs().length > 0) return;
+  }
+
+  // Garantera minst ett par bland fria brickor om det behövs
+  const firstFree = free[0];
+  const secondFree = free[1];
+  const sameVal = firstFree.value;
+  const swapTarget = active.find(t => t !== firstFree && t !== secondFree && t.value === sameVal);
+  if (swapTarget) {
+    swapTarget.value = secondFree.value;
+    swapTarget.el.textContent = swapTarget.value;
+    secondFree.value = sameVal;
+    secondFree.el.textContent = sameVal;
+  }
+}
+
 function onTileClick(tile) {
   if (gameOver || !tile.alive) return;
 
@@ -421,8 +419,8 @@ function onTileClick(tile) {
     tile.el.classList.add("gone");
 
     selected = null;
-    updateBoard();
     checkGameState();
+    updateBoard();
   } else {
     selected = tile;
     updateBoard();
@@ -441,16 +439,10 @@ function checkGameState() {
     return;
   }
 
-  const pairs = getAvailablePairs();
-  if (pairs.length === 0) {
-    banner.className = "stuck";
-    banner.innerHTML = `
-      ⚠️ Du klarar det inte, testa igen!
-      <button type="button" class="action-btn" onclick="restartDeal()">Testa igen</button>
-    `;
-  } else {
+  if (getAvailablePairs().length === 0) {
+    ensurePlayableBoard();
     banner.className = "";
-    banner.innerHTML = `Lycka till Leo! Matcha två likadana lediga brickor (4 av varje). 🎅 <span id="letter">⭐ DAGENS BOKSTAV: Ä ⭐</span>`;
+    banner.innerHTML = `✨ Ny blandning – nu finns det fler lediga par att matcha! <span id="letter">⭐ DAGENS BOKSTAV: Ä ⭐</span>`;
   }
 }
 
