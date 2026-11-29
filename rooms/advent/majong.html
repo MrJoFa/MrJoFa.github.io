@@ -195,15 +195,25 @@ function shuffle(arr) {
   return arr;
 }
 
+// Avgör om en bricka ligger i ytterkant av sitt lager
+function isOnEdge(r, c, layer) {
+  if (layer === 0) {
+    return r === 0 || r === 5 || c === 0 || c === 5;
+  }
+  if (layer === 1) {
+    // Topplagret ligger på r: 1..4, c: 1..4
+    return r === 1 || r === 4 || c === 1 || c === 4;
+  }
+  return false;
+}
+
 // Kontrollerar om en position (r, c, layer) är fri att placera brickor på
-// när vi bygger brädet baklänges (där "närvarande" brickor är de som ännu inte tagits bort).
+// när vi bygger brädet baklänges
 function isFreeForPlacement(r, c, layer, presentTiles) {
-  // Får inte ligga på en redan upptagen plats
   if (presentTiles.some(t => t.r === r && t.c === c && t.layer === layer)) {
     return false;
   }
 
-  // Om vi placerar på layer 0 får ingen bricka på layer 1 redan täcka rutan
   if (layer === 0) {
     let coveredByTop = presentTiles.some(other =>
       other.layer === 1 &&
@@ -213,8 +223,10 @@ function isFreeForPlacement(r, c, layer, presentTiles) {
     if (coveredByTop) return false;
   }
 
-  // För att brickan ska kunna plockas bort sist i baklängesbygget
-  // måste minst en sida (vänster eller höger) vara fri i samma lager.
+  if (isOnEdge(r, c, layer)) {
+    return true;
+  }
+
   let left = presentTiles.some(o => o.layer === layer && o.r === r && o.c === c - 1);
   let right = presentTiles.some(o => o.layer === layer && o.r === r && o.c === c + 1);
 
@@ -238,21 +250,13 @@ function generateSolvableLayout() {
     }
   }
 
-  // Skapa 4 exemplar av varje av de 13 symbolerna (52 brickor)
   let deck = [];
   symbols.forEach(s => {
     deck.push(s, s, s, s);
   });
   shuffle(deck);
 
-  // Bygg baklänges: i varje steg placerar vi 2 matchande brickor på fria platser.
-  // Eftersom varje symbol finns 4 gånger delar vi upp dem i två par per symbol.
   let pairs = [];
-  let counts = {};
-  deck.forEach(sym => {
-    counts[sym] = (counts[sym] || 0) + 1;
-  });
-  // Skapa 26 par (två par av varje av de 13 symbolerna)
   symbols.forEach(sym => {
     pairs.push([sym, sym], [sym, sym]);
   });
@@ -262,7 +266,6 @@ function generateSolvableLayout() {
   let remainingSlots = [...slots];
 
   for (let pair of pairs) {
-    // Hitta två fria platser i taget
     let placedInStep = 0;
     let attempts = 0;
 
@@ -279,7 +282,6 @@ function generateSolvableLayout() {
     }
   }
 
-  // Om någon enstaka plats mot förmodan blev kvar p.g.a. låsning, fyll den med en symbol från däcket
   if (remainingSlots.length > 0) {
     let symIndex = 0;
     remainingSlots.forEach(s => {
@@ -346,7 +348,12 @@ function isOpen(t) {
 
   if (covered) return false;
 
-  // Minst en fri sida (vänster eller höger) i samma lager krävs
+  // Alla brickor i ytterkant (som inte är täckta ovanifrån) är alltid valbara
+  if (isOnEdge(t.r, t.c, t.layer)) {
+    return true;
+  }
+
+  // För övriga brickor krävs minst en fri sida (vänster eller höger) i samma lager
   let left = tiles.some(o =>
     o.alive &&
     o.layer === t.layer &&
