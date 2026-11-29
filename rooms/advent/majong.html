@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="sv">
 <head>
@@ -23,6 +22,7 @@ body {
 h1 {
   color: #ffe4a3;
   font-size: 30px;
+  margin-bottom: 10px;
 }
 
 .info {
@@ -39,6 +39,11 @@ h1 {
   border: 0;
   border-radius: 9px;
   cursor: pointer;
+  transition: transform 0.1s;
+}
+
+#restart:hover {
+  transform: scale(1.05);
 }
 
 .board {
@@ -50,12 +55,13 @@ h1 {
   border: 5px solid #b78a4c;
   border-radius: 12px;
   box-shadow: 0 10px 25px #0008;
+  padding: 2%;
 }
 
 .tile {
   position: absolute;
-  width: 14%;
-  height: 14%;
+  width: 14.28%;
+  height: 14.28%;
   background: linear-gradient(145deg,#fffef0,#e6d9b8);
   color: #234a3b;
   border: 2px solid #b6a47e;
@@ -67,7 +73,7 @@ h1 {
   font-size: clamp(16px,4vw,30px);
   font-weight: bold;
   box-shadow: 2px 3px 3px #0006;
-  transition: .15s;
+  transition: transform .15s, background-color .15s, filter .15s;
   user-select: none;
   padding: 0;
 }
@@ -91,7 +97,7 @@ h1 {
 .tile.selected {
   background: #ffda79;
   border: 3px solid #c33;
-  transform: translateY(-5px);
+  transform: translateY(-5px) !important;
 }
 
 .tile.blocked {
@@ -109,12 +115,19 @@ h1 {
   color: #ffe4a3;
   min-height: 65px;
   margin: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 #message.win {
   font-size: 30px;
   color: #ffdf78;
   animation: pulse 1s infinite alternate;
+}
+
+#message.stuck {
+  color: #ff9e9e;
 }
 
 #letter {
@@ -127,6 +140,7 @@ h1 {
   font-weight: bold;
   margin: 12px auto;
   animation: pulse 1s infinite alternate;
+  width: fit-content;
 }
 
 @keyframes pulse {
@@ -142,7 +156,7 @@ h1 {
 <h1>🎄 JUL-MAHJONG 🎄</h1>
 
 <div class="info">
-  Matcha två likadana brickor!
+  Matcha två likadana brickor (4 av varje)!
   <br>
   <span id="remaining">52 brickor kvar</span>
 </div>
@@ -162,14 +176,11 @@ h1 {
 </div>
 
 <script>
-
+// 13 symboler × 4 brickor vardera = 52 brickor
 const symbols = [
   "🎄","🎅","⭐","❄️","🎁",
   "🦌","🔔","🕯️","🍬","⛄",
-  "🧦","🌟","🎀","🛷","🍪",
-  "🧤","🧸","🌲","🥁","🦊",
-  "🍎","🪽","🕊️","🧁","❤️",
-  "🎶"
+  "🧦","🌟","🎀"
 ];
 
 let tiles = [];
@@ -177,15 +188,111 @@ let selected = null;
 let removed = 0;
 
 function shuffle(arr) {
-  for(let i=arr.length-1;i>0;i--) {
-    let j=Math.floor(Math.random()*(i+1));
-    [arr[i],arr[j]]=[arr[j],arr[i]];
+  for (let i = arr.length - 1; i > 0; i--) {
+    let j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
   }
   return arr;
 }
 
-function startGame() {
+// Kontrollerar om en position (r, c, layer) är fri att placera brickor på
+// när vi bygger brädet baklänges (där "närvarande" brickor är de som ännu inte tagits bort).
+function isFreeForPlacement(r, c, layer, presentTiles) {
+  // Får inte ligga på en redan upptagen plats
+  if (presentTiles.some(t => t.r === r && t.c === c && t.layer === layer)) {
+    return false;
+  }
 
+  // Om vi placerar på layer 0 får ingen bricka på layer 1 redan täcka rutan
+  if (layer === 0) {
+    let coveredByTop = presentTiles.some(other =>
+      other.layer === 1 &&
+      (other.r === r || other.r === r - 1) &&
+      (other.c === c || other.c === c - 1)
+    );
+    if (coveredByTop) return false;
+  }
+
+  // För att brickan ska kunna plockas bort sist i baklängesbygget
+  // måste minst en sida (vänster eller höger) vara fri i samma lager.
+  let left = presentTiles.some(o => o.layer === layer && o.r === r && o.c === c - 1);
+  let right = presentTiles.some(o => o.layer === layer && o.r === r && o.c === c + 1);
+
+  return !left || !right;
+}
+
+function generateSolvableLayout() {
+  let slots = [];
+
+  // Botten: 6 x 6 (36 platser)
+  for (let r = 0; r < 6; r++) {
+    for (let c = 0; c < 6; c++) {
+      slots.push({ r, c, layer: 0, value: null });
+    }
+  }
+
+  // Toppen: 4 x 4 centrerat (16 platser) -> totalt 52 platser
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      slots.push({ r: r + 1, c: c + 1, layer: 1, value: null });
+    }
+  }
+
+  // Skapa 4 exemplar av varje av de 13 symbolerna (52 brickor)
+  let deck = [];
+  symbols.forEach(s => {
+    deck.push(s, s, s, s);
+  });
+  shuffle(deck);
+
+  // Bygg baklänges: i varje steg placerar vi 2 matchande brickor på fria platser.
+  // Eftersom varje symbol finns 4 gånger delar vi upp dem i två par per symbol.
+  let pairs = [];
+  let counts = {};
+  deck.forEach(sym => {
+    counts[sym] = (counts[sym] || 0) + 1;
+  });
+  // Skapa 26 par (två par av varje av de 13 symbolerna)
+  symbols.forEach(sym => {
+    pairs.push([sym, sym], [sym, sym]);
+  });
+  shuffle(pairs);
+
+  let placed = [];
+  let remainingSlots = [...slots];
+
+  for (let pair of pairs) {
+    // Hitta två fria platser i taget
+    let placedInStep = 0;
+    let attempts = 0;
+
+    while (placedInStep < 2 && attempts < 200) {
+      attempts++;
+      let candidates = remainingSlots.filter(s => isFreeForPlacement(s.r, s.c, s.layer, placed));
+      if (candidates.length === 0) break;
+
+      let chosenSlot = candidates[Math.floor(Math.random() * candidates.length)];
+      chosenSlot.value = pair[placedInStep];
+      placed.push(chosenSlot);
+      remainingSlots = remainingSlots.filter(s => s !== chosenSlot);
+      placedInStep++;
+    }
+  }
+
+  // Om någon enstaka plats mot förmodan blev kvar p.g.a. låsning, fyll den med en symbol från däcket
+  if (remainingSlots.length > 0) {
+    let symIndex = 0;
+    remainingSlots.forEach(s => {
+      s.value = deck[symIndex % deck.length];
+      placed.push(s);
+      symIndex++;
+    });
+  }
+
+  return placed;
+}
+
+function startGame() {
   const board = document.getElementById("board");
   board.innerHTML = "";
 
@@ -193,164 +300,150 @@ function startGame() {
   selected = null;
   removed = 0;
 
-  document.getElementById("message").textContent =
-    "Lycka till Leo! 🎅";
-
-  document.getElementById("message").className = "";
+  const msg = document.getElementById("message");
+  msg.textContent = "Lycka till Leo! 🎅";
+  msg.className = "";
 
   document.getElementById("letter").style.display = "none";
 
-  // Skapa 26 par = 52 brickor
-  let values = [];
+  const layout = generateSolvableLayout();
 
-  symbols.forEach(s => {
-    values.push(s,s);
+  layout.forEach((slot, id) => {
+    createTile(id, slot.r, slot.c, slot.layer, slot.value);
   });
-
-  shuffle(values);
-
-  let index = 0;
-
-  // BOTTEN: 6 x 6 brickor
-  for(let r=0;r<6;r++) {
-    for(let c=0;c<6;c++) {
-      createTile(index,r,c,0,values[index]);
-      index++;
-    }
-  }
-
-  // TOPPEN: 4 x 4 brickor
-  for(let r=0;r<4;r++) {
-    for(let c=0;c<4;c++) {
-      createTile(index,r+1,c+1,1,values[index]);
-      index++;
-    }
-  }
 
   update();
 }
 
-function createTile(id,r,c,layer,value) {
-
+function createTile(id, r, c, layer, value) {
   const el = document.createElement("button");
 
   el.className = "tile" + (layer ? " top" : "");
   el.textContent = value;
 
-  let offset = layer ? 1.5 : 0;
-
-  el.style.left = (c*14 + offset) + "%";
-  el.style.top = (r*14 + offset) + "%";
+  el.style.left = (c * 14.28) + "%";
+  el.style.top = (r * 14.28) + "%";
 
   el.onclick = () => choose(id);
 
   document.getElementById("board").appendChild(el);
 
   tiles.push({
-    id,r,c,layer,value,el,alive:true
+    id, r, c, layer, value, el, alive: true
   });
 }
 
 function isOpen(t) {
+  if (!t.alive) return false;
 
-  if(!t.alive) return false;
-
-  // Brickor under levande brickor är blockerade
+  // Blockerad om det finns en levande bricka i lagret ovanför som täcker den
   let covered = tiles.some(other =>
     other.alive &&
-    other.layer > t.layer &&
-    Math.abs(other.r-t.r)<1 &&
-    Math.abs(other.c-t.c)<1
+    other.layer === t.layer + 1 &&
+    (other.r === t.r || other.r === t.r - 1) &&
+    (other.c === t.c || other.c === t.c - 1)
   );
 
-  if(covered) return false;
+  if (covered) return false;
 
-  // Minst en fri sida krävs
+  // Minst en fri sida (vänster eller höger) i samma lager krävs
   let left = tiles.some(o =>
     o.alive &&
-    o.layer===t.layer &&
-    o.r===t.r &&
-    o.c===t.c-1
+    o.layer === t.layer &&
+    o.r === t.r &&
+    o.c === t.c - 1
   );
 
   let right = tiles.some(o =>
     o.alive &&
-    o.layer===t.layer &&
-    o.r===t.r &&
-    o.c===t.c+1
+    o.layer === t.layer &&
+    o.r === t.r &&
+    o.c === t.c + 1
   );
 
   return !left || !right;
 }
 
+function hasAnyValidMove() {
+  const openTiles = tiles.filter(t => t.alive && isOpen(t));
+  for (let i = 0; i < openTiles.length; i++) {
+    for (let j = i + 1; j < openTiles.length; j++) {
+      if (openTiles[i].value === openTiles[j].value) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 function choose(id) {
+  let t = tiles.find(x => x.id === id);
+  if (!t || !isOpen(t)) return;
 
-  let t = tiles.find(x=>x.id===id);
+  t.el.style.transform = 'translateY(-8px)';
+  setTimeout(() => {
+    if (selected !== t) t.el.style.transform = '';
+  }, 100);
 
-  if(!t || !isOpen(t)) return;
-
-  if(selected===t) {
-    selected=null;
+  if (selected === t) {
+    selected = null;
     update();
     return;
   }
 
-  if(!selected) {
-    selected=t;
+  if (!selected) {
+    selected = t;
     update();
     return;
   }
 
-  if(selected.value===t.value) {
-
-    selected.alive=false;
-    t.alive=false;
+  if (selected.value === t.value) {
+    selected.alive = false;
+    t.alive = false;
 
     selected.el.classList.add("gone");
     t.el.classList.add("gone");
 
-    selected=null;
-    removed+=2;
+    selected = null;
+    removed += 2;
 
-    // ALLA BRICKOR BORTTAGNA
-    if(tiles.every(x=>!x.alive)) {
+    const msg = document.getElementById("message");
 
-      document.getElementById("message").textContent =
-        "🎉 Bra jobbat Leo! 🎉";
-
-      document.getElementById("message").className="win";
-
-      // Visa dagens bokstav först när spelet är klart
-      document.getElementById("letter").style.display =
-        "inline-block";
+    if (removed === tiles.length) {
+      msg.textContent = "🎉 Bra jobbat Leo! 🎉";
+      msg.className = "win";
+      document.getElementById("letter").style.display = "inline-block";
+    } else if (!hasAnyValidMove()) {
+      msg.textContent = "Du klarar det inte, testa igen!";
+      msg.className = "stuck";
+    } else {
+      msg.textContent = "Lycka till Leo! 🎅";
+      msg.className = "";
     }
-
   } else {
-
-    selected=t;
+    selected = t;
   }
 
   update();
 }
 
 function update() {
+  tiles.forEach(t => {
+    if (!t.alive) return;
 
-  tiles.forEach(t=>{
+    const open = isOpen(t);
+    t.el.classList.toggle("open", open);
+    t.el.classList.toggle("blocked", !open);
+    t.el.classList.toggle("selected", selected === t);
 
-    if(!t.alive) return;
-
-    t.el.classList.toggle("open",isOpen(t));
-    t.el.classList.toggle("blocked",!isOpen(t));
-    t.el.classList.toggle("selected",selected===t);
-
+    t.el.style.zIndex = (selected === t) ? 10 : (t.layer ? 5 : 0);
   });
 
   document.getElementById("remaining").textContent =
-    (52-removed)+" brickor kvar";
+    (tiles.length - removed) + " brickor kvar";
 }
 
 startGame();
-
 </script>
 
 </body>
